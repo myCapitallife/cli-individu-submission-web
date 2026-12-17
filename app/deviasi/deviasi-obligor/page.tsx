@@ -36,8 +36,8 @@ export default function DeviasiObligorPage() {
       <div className="mx-auto w-full max-w-5xl px-4 py-4 md:px-6">
 
         {/* HEADER */}
-        <header className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-[#142F4D] via-[#1D527D] to-[#286C91] px-4 py-4 text-white shadow-md">
-          <div className="flex items-center gap-3">
+        <header className="portal-header justify-between rounded-2xl bg-gradient-to-r from-[#142F4D] via-[#1D527D] to-[#286C91] px-4 text-white shadow-md">
+          <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/deviasi"
               className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 transition hover:bg-white/25 active:scale-95"
@@ -46,11 +46,11 @@ export default function DeviasiObligorPage() {
               <ArrowLeft size={21} />
             </Link>
 
-            <div>
-              <h1 className="text-base font-bold tracking-wide">
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-bold tracking-wide">
                 Deviasi Obligor
               </h1>
-              <p className="mt-0.5 text-xs text-blue-100">
+              <p className="mt-1 truncate text-xs text-blue-100">
                 Form pengajuan deviasi
               </p>
             </div>

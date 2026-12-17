@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async rewrites() {
+    const api = process.env.LARAVEL_URL ?? "http://localhost:8000";
+    return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
+  },
   allowedDevOrigins: ["10.17.47.27"],
   experimental: {
+    proxyClientMaxBodySize: "48mb",
     agentFeedback: true,
   },
   cacheComponents: true,

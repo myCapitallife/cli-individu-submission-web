@@ -1,53 +1,50 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
 import { Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
+  const session = useSearchParams().get("session");
+  const { login, loading } = useAuth();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  function handleLogin(e: FormEvent<HTMLFormElement>) {
+  async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
-    if (username.trim() && password.trim()) {
-      router.push("/dashboard");
+    if (pending || loading) return;
+    setPending(true);
+    setError("");
+    try {
+      const user = await login(username.trim(), password);
+      setPassword("");
+      router.replace(user.level_code === "PFA" ? "/pfa" : "/dashboard");
+    } catch (err) {
+      setError(err instanceof Error && err.name === "Error"
+        ? err.message : "Tidak dapat menghubungi server. Silakan coba lagi.");
+    } finally {
+      setPending(false);
     }
   }
 
   return (
     <main className="min-h-[100dvh] w-full bg-slate-100 flex items-center justify-center overflow-y-auto p-4">
       <div className="w-full max-w-sm">
-        {/* Logo & Branding - Outside Card */}
-        {/* Branding Header - Outside Login Card */}
-<div className="mb-5 rounded-3xl bg-gradient-to-br from-blue-50 to-slate-50 border border-white px-5 py-5 shadow-sm">
-
-  <div className="flex items-center gap-4">
-
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-700 text-white text-xl font-extrabold tracking-tight shadow-md shadow-blue-200">
-      <span>
-        CL<span className="text-sky-300 italic">X</span>
-      </span>
-    </div>
-
-    <div>
-      <h1 className="text-xl font-extrabold tracking-tight text-slate-700">
-        Login Portal
-      </h1>
-      <p className="mt-1 text-sm text-slate-500">
-        Silakan masuk untuk melanjutkan
-      </p>
-    </div>
-
-  </div>
-
-  <div className="mt-4 h-1 w-12 rounded-full bg-blue-300/70" />
-
-</div>
+        <header className="portal-header mb-5 gap-3 rounded-2xl border border-white bg-gradient-to-br from-blue-50 to-slate-50 px-4 shadow-sm">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-700 text-sm font-extrabold tracking-tight text-white shadow-sm">
+            <span>CL<i className="text-sky-300">X</i></span>
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-base font-extrabold tracking-tight text-slate-700">Login Portal</h1>
+            <p className="mt-1 truncate text-xs text-slate-500">Silakan masuk untuk melanjutkan</p>
+          </div>
+        </header>
 
         {/* Login Card */}
         <div className="rounded-2xl bg-white p-7 shadow-xl shadow-slate-200/70">
@@ -71,6 +68,14 @@ export default function LoginPage() {
 
           {/* Form */}
           <form onSubmit={handleLogin} className="space-y-4">
+            {!error && session === "expired" && (
+              <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                Sesi Anda telah berakhir. Silakan login kembali.
+              </p>
+            )}
+            {!error && session === "unavailable" && (
+              <p role="alert" className="text-sm text-red-600">Sesi tidak dapat diperiksa. Silakan coba lagi.</p>
+            )}
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Username
@@ -120,11 +125,13 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <button
               type="submit"
+              disabled={loading || pending}
               className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-blue-700 text-sm font-semibold text-white transition duration-200 hover:bg-blue-800 active:scale-[0.98]"
             >
-              Login
+              {pending ? "Memproses..." : "Login"}
             </button>
           </form>
 

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import Link from "next/link";
 
 const banners = [
@@ -62,6 +63,27 @@ const menus = [
 
 export default function DashboardPage() {
   const [activeBanner, setActiveBanner] = useState(0);
+  const { user, logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  if (!user)
+    return (
+      <p role="status" className="p-6 text-center">
+        Memeriksa sesi...
+      </p>
+    );
+
+  async function handleLogout() {
+    if (!window.confirm("Apakah Anda yakin ingin keluar dari aplikasi?")) return;
+
+    setLoggingOut(true);
+    try {
+      await logout();
+    } catch {
+      setLoggingOut(false);
+      window.alert("Logout gagal. Silakan coba lagi.");
+    }
+  }
 
   function prevBanner() {
     setActiveBanner((prev) => (prev === 0 ? banners.length - 1 : prev - 1));
@@ -82,14 +104,10 @@ export default function DashboardPage() {
     <main className="h-[100dvh] w-full overflow-hidden bg-slate-100 flex flex-col">
       {/* HEADER */}
 
-      <header className="shrink-0 mx-3 mt-3 rounded-2xl bg-gradient-to-r from-[#142F4D] via-[#1D527D] to-[#286C91] text-white px-5 py-3 shadow-md">
-        <div className="flex justify-between items-center">
+      <header className="portal-header mx-3 mt-3 rounded-2xl bg-gradient-to-r from-[#142F4D] via-[#1D527D] to-[#286C91] text-white px-5 shadow-md">
+        <div className="flex w-full justify-between items-center">
           <div>
             <div className="flex items-center gap-2">
-              {/* <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
-                <ShieldCheck size={19} />
-              </div> */}
-              {/* <h1 className="text-lg font-bold tracking-wide">CAPITAL LIFE</h1> */}
               <span className="font-black tracking-tight">
                 CL<span className="text-sky-300 italic">X</span>
               </span>
@@ -99,13 +117,14 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
-              <UserRound size={18} />
-            </div>
-            <div>
-              <p className="text-sm font-medium">Marketing</p>
-              <p className="text-[10px] text-blue-200">User Account</p>
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-teal-700 text-sm font-bold shadow-sm ring-2 ring-white/20">
+              {user.full_name
+                ?.trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((word) => word.charAt(0).toUpperCase())
+                .join("") || "?"}
             </div>
           </div>
         </div>
@@ -175,7 +194,10 @@ export default function DashboardPage() {
         </div> */}
 
         <div className="grid grid-cols-2 grid-rows-3 gap-2.5 min-h-[280px] flex-1">
-          {menus.map((menu) => {
+          {menus.map((entry) => {
+            const menu = entry.href === "/spaj" && user.level_code === "PFA"
+              ? { ...entry, title: "Review SPAJ", href: "/pfa" }
+              : entry;
             const Icon = menu.icon;
 
             return (
@@ -215,13 +237,15 @@ export default function DashboardPage() {
             );
           })}
 
-          <Link
-            href="/login"
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={handleLogout}
             className="flex flex-col items-center justify-center gap-1 text-red-500 min-w-0 flex-1"
           >
             <LogOut size={21} />
             <span className="text-[10px] font-medium">Logout</span>
-          </Link>
+          </button>
         </div>
       </footer>
     </main>

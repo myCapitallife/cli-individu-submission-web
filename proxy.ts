@@ -1,0 +1,36 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+export async function proxy(request: NextRequest) {
+  const cookie = request.cookies.get(process.env.LARAVEL_SESSION_COOKIE ?? "cli-individu-submission-api-session");
+  const login = new URL("/login", request.url);
+  if (!cookie) {
+    if (request.cookies.has("portal_signed_in")) login.searchParams.set("session", "expired");
+    return NextResponse.redirect(login);
+  }
+
+  const api = process.env.LARAVEL_URL ?? "http://localhost:8000";
+  try {
+    const response = await fetch(`${api}/api/me`, {
+      headers: { Accept: "application/json", Cookie: `${cookie.name}=${encodeURIComponent(cookie.value)}` },
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (response.status === 401) {
+      login.searchParams.set("session", "expired");
+      return NextResponse.redirect(login);
+    }
+    if (response.ok && (await response.json()).user?.user_code) {
+      const next = NextResponse.next();
+      next.headers.set("Cache-Control", "private, no-store");
+      return next;
+    }
+  } catch {
+    // Do not expose protected pages when Laravel cannot verify the session.
+  }
+  return new NextResponse("Layanan autentikasi tidak tersedia. Silakan muat ulang.", { status: 503 });
+}
+
+export const config = {
+  matcher: ["/((?!api/|_next/|login$|favicon\\.ico$|(?:file|globe|next|vercel|window)\\.svg$).+)"],
+};

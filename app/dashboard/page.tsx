@@ -5,7 +5,6 @@ import {
   UserRound,
   Bell,
   KeyRound,
-  ShieldCheck,
   LogOut,
   FilePlus,
   Headset,
@@ -194,7 +193,7 @@ export default function DashboardPage() {
         </div> */}
 
         <div className="grid grid-cols-2 grid-rows-3 gap-2.5 min-h-[280px] flex-1">
-          {menus.map((entry) => {
+          {menus.filter((entry) => entry.href !== "/jatuh-tempo" || user.level_code === "RM").map((entry) => {
             const menu = entry.href === "/spaj" && user.level_code === "PFA"
               ? { ...entry, title: "Review SPAJ", href: "/pfa" }
               : entry;

@@ -24,7 +24,7 @@ export default function LoginPage() {
     try {
       const user = await login(username.trim(), password);
       setPassword("");
-      router.replace(user.level_code === "PFA" ? "/pfa" : "/dashboard");
+      router.replace(user.level_code === "MS" ? "/ms" : user.level_code === "PFA" ? "/pfa" : "/dashboard");
     } catch (err) {
       setError(err instanceof Error && err.name === "Error"
         ? err.message : "Tidak dapat menghubungi server. Silakan coba lagi.");

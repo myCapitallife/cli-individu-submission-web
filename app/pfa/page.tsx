@@ -10,6 +10,7 @@ import {
   Inbox,
   CirclePlus,
   History,
+  Undo2,
   X,
   CalendarDays,
   UserRound,
@@ -35,6 +36,8 @@ function Portal() {
   const params = useSearchParams();
   const tab = params.get("tab");
   const history = tab === "riwayat";
+  const returns = tab === "retur";
+  const [source, setSource] = useState("");
   const adding = tab === "tambah";
   const [success, setSuccess] = useState(
     params.get("submitted") === "1"
@@ -45,6 +48,7 @@ function Portal() {
   const [end, setEnd] = useState("");
   function reset() {
     setQuery("");
+    setSource("");
     setLimit(15);
     setStatus("");
     setStart("");
@@ -56,8 +60,12 @@ function Portal() {
   const [status, setStatus] = useState("");
   const [limit, setLimit] = useState(15);
   const all = data?.data ?? [];
-  const pending = all.filter((s) => s.pending);
-  const rows = history ? all : pending;
+  const pending = all.filter((s) =>
+    ["SUBMITTED_BY_PR", "IN_REVIEW_BY_PFA"].includes(s.submission_status),
+  );
+  const returned = all.filter((s) => s.return_source)
+    .sort((a, b) => (a.return_at || "9999").localeCompare(b.return_at || "9999"));
+  const rows = history ? all : returns ? returned : pending;
   const search = query.trim().toLowerCase();
   const matches = rows.filter((s) =>
     [
@@ -75,7 +83,7 @@ function Portal() {
   );
   const filtered = matches.filter(
     (s) =>
-      !history ||
+      returns ? !source || s.return_source === source : !history ||
       ((!status || s.submission_status === status) &&
         (!start || s.submission_date?.slice(0, 10) >= start) &&
         (!end || s.submission_date?.slice(0, 10) <= end)),
@@ -116,6 +124,14 @@ function Portal() {
             hoverStyle: "hover:bg-violet-50",
           },
           {
+            key: "retur",
+            label: "Retur",
+            icon: Undo2,
+            activeStyle: "bg-rose-100 text-rose-800",
+            iconStyle: "text-rose-600",
+            hoverStyle: "hover:bg-rose-50",
+          },
+          {
             key: "riwayat",
             label: "Riwayat",
             icon: History,
@@ -126,7 +142,7 @@ function Portal() {
         ].map(
           ({ key, label, icon: Icon, activeStyle, iconStyle, hoverStyle }) => {
             const active =
-              key === (adding ? "tambah" : history ? "riwayat" : "");
+              key === (adding ? "tambah" : history ? "riwayat" : returns ? "retur" : "");
 
             return (
               <Link
@@ -138,7 +154,7 @@ function Portal() {
                   setSuccess("");
                 }}
                 className={`
-            flex flex-1 flex-col items-center justify-center
+            relative flex min-w-0 flex-1 flex-col items-center justify-center
             gap-1.5 rounded-xl px-2 py-3
             text-center text-xs font-semibold
             transition-all duration-200
@@ -154,11 +170,16 @@ function Portal() {
                   aria-hidden="true"
                 />
 
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex flex-wrap items-center justify-center gap-1">
                   {label}
 
+                  {key === "retur" && data && (
+                    <span className="absolute right-0.5 top-0.5 min-w-5 rounded-full sm:static bg-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
+                      {returned.length}
+                    </span>
+                  )}
                   {!key && data && (
-                    <span className="min-w-5 rounded-full bg-violet-200/80 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
+                    <span className="absolute right-0.5 top-0.5 min-w-5 rounded-full sm:static bg-violet-200/80 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
                       {pending.length}
                     </span>
                   )}
@@ -200,7 +221,7 @@ function Portal() {
                 <input
                   type="search"
                   aria-label="Cari pengajuan"
-                  placeholder="Cari no. SPAJ, nama, PR, atau cabang"
+                  placeholder="Cari SPAJ, nama, PR, cabang"
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
@@ -226,6 +247,18 @@ function Portal() {
                 <RefreshCw size={18} />
               </button>
             </div>
+            {returns && (
+              <div className="flex flex-wrap gap-2 px-4 pb-4" aria-label="Sumber retur">
+                {["", "MS", "NBUW"].map((key) => (
+                  <button key={key} type="button" aria-pressed={source === key}
+                    onClick={() => { setSource(key); setLimit(15); }}
+                    className={"rounded-full px-3 py-2 text-xs font-semibold " +
+                      (source === key ? "bg-rose-700 text-white" : "bg-slate-100 text-slate-700")}>
+                    {key || "Semua"} ({matches.filter((s) => !key || s.return_source === key).length})
+                  </button>
+                ))}
+              </div>
+            )}
             {history && (
               <div className="grid gap-3 px-4 pb-4 text-xs text-slate-600 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
                 <label>
@@ -293,7 +326,7 @@ function Portal() {
           </section>
           <div className="flex items-center justify-between px-1 text-xs text-slate-500">
             <span aria-live="polite">{filtered.length} pengajuan</span>
-            {/* <span>Terbaru dahulu</span> */}
+            {returns && <span>Retur terlama dahulu</span>}
           </div>
           <div className="space-y-3">
             {filtered.slice(0, limit).map((s) => (
@@ -302,7 +335,7 @@ function Portal() {
                 href={
                   "/pfa/" +
                   encodeURIComponent(s.submission_no) +
-                  (history ? "?history=1" : "")
+                  (history ? "?history=1" : returns ? "?retur=1" : "")
                 }
                 className="group block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-sky-300 hover:shadow-md sm:p-5"
               >
@@ -350,13 +383,23 @@ function Portal() {
                     {dateText(s.submission_date)}
                   </span>
                 </div>
+                {returns && (
+                  <div className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-950">
+                    <div className="flex flex-wrap justify-between gap-1 text-xs">
+                      <strong>{s.return_name || s.return_by || "—"} · {s.return_source}</strong>
+                      <span>{dateText(s.return_at)} {s.return_at?.slice(11, 16)}</span>
+                    </div>
+                    <p className="my-2 whitespace-pre-wrap break-words">{s.return_reason || "Alasan tidak tersedia."}</p>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-800">Perbaiki Data <ChevronRight size={14}/></span>
+                  </div>
+                )}
               </Link>
             ))}
             {!filtered.length && (
               <div className="rounded-2xl bg-white px-4 py-12 text-center text-sm text-slate-500">
                 <Inbox className="mx-auto mb-3 text-slate-400" />
                 {!rows.length
-                  ? !history
+                  ? returns ? "Tidak ada retur yang perlu diperbaiki." : !history
                     ? "Tidak ada pengajuan yang menunggu pemeriksaan."
                     : "Belum ada pengajuan yang ditugaskan kepada Anda."
                   : "Tidak ada pengajuan yang sesuai dengan filter."}

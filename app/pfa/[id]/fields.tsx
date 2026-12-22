@@ -11,6 +11,10 @@ type FileInfo = {
   doc_name: string;
   file_name: string;
   uploaded_role: string;
+  file_ext: string;
+  uploaded_by: string;
+  uploader_name: string | null;
+  uploaded_at: string | null;
   file_size_kb: string;
 };
 export type Detail = {
@@ -19,6 +23,8 @@ export type Detail = {
     product_name: string;
     currency_code: string;
     min_premi: string;
+    coverage_percent: number;
+    max_coverage: string | number;
     tenor_code: string;
     tenor_name: string;
     default_garansi_rate: string | null;
@@ -128,6 +134,7 @@ export const benefit: Field[] = [
   ["benefit_account_holder", "Nama pemilik rekening", 150],
 ];
 export const policy: Field[] = [
+  ["cashback_type", "Kategori cashback", 2, ["NB", "KY"]],
   [
     "tujuan_asuransi",
     "Tujuan asuransi",
@@ -139,6 +146,8 @@ export const policy: Field[] = [
 ];
 export const recipient: Field[] = [
   ["full_name", "Nama lengkap", 150],
+  ["identity_type", "Jenis identitas", 30, ["KTP", "Paspor"]],
+  ["identity_no", "NIK individu 16 digit", 50],
   ["relation_type", "Hubungan", 50],
   gender,
   birth,
@@ -189,7 +198,7 @@ export function Fields({
                 )}
                 {kind.map((v) => (
                   <option key={v} value={v}>
-                    {v === "WNA"
+                    {key === "cashback_type" ? (v === "NB" ? "NB – Nasabah reguler" : "KY – Karyawan") : v === "KTP" && fields === recipient ? "NIK (KTP / anggota KK)" : v === "WNA"
                       ? "WNA, sebutkan"
                       : v === "Lainnya"
                         ? "Lainnya..."

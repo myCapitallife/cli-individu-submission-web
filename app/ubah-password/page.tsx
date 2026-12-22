@@ -62,8 +62,8 @@ function PasswordField({ name, label }: { name: string; label: string }) {
 export default function ChangePasswordPage() {
   const { user } = useAuth();
   const isPfa = user?.level_code === "PFA";
-  const home = isPfa ? "/pfa" : "/dashboard";
-  const backLabel = isPfa ? "Kembali ke Portal PFA" : "Kembali ke Dashboard";
+  const home = user?.level_code==="MS"?"/ms":isPfa ? "/pfa" : "/dashboard";
+  const backLabel = user?.level_code==="MS"?"Kembali ke Portal MS":isPfa ? "Kembali ke Portal PFA" : "Kembali ke Dashboard";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");

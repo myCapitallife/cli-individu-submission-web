@@ -85,9 +85,9 @@ export default function ProfilPage() {
       <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
         <header className="portal-header gap-3 rounded-2xl bg-gradient-to-r from-[#142F4D] via-[#1D527D] to-[#286C91] px-4 text-white shadow-md">
           <Link
-            href={isPfa ? "/pfa" : "/dashboard"}
+            href={user?.level_code==="MS"?"/ms":isPfa ? "/pfa" : "/dashboard"}
             aria-label={
-              isPfa ? "Kembali ke Portal PFA" : "Kembali ke Dashboard"
+              user?.level_code==="MS"?"Kembali ke Portal MS":isPfa ? "Kembali ke Portal PFA" : "Kembali ke Dashboard"
             }
             className="rounded-xl bg-white/10 p-2.5 transition hover:bg-white/20"
           >

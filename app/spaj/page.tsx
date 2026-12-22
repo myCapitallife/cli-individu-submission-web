@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, FilePlus2, CalendarDays, UserRound } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Paperclip,
+  FilePlus2,
+  CalendarDays,
+  UserRound,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { apiClient, ApiError } from "@/lib/apiClient";
@@ -18,11 +25,15 @@ type Submission = {
   submission_status: string;
   reject_reason: string | null;
   rejected_at: string | null;
+  has_proof: number | string;
   can_reapply: number | string;
 };
 
 const statusStyle: Record<string, string> = {
   POLIS_ISSUED: "bg-emerald-50 text-emerald-700",
+  REJECTED_BY_MS: "bg-rose-50 text-rose-700",
+  RETURNED_BY_MS: "bg-orange-50 text-orange-800",
+  APPROVED_BY_MS: "bg-teal-50 text-teal-700",
   REJECTED_BY_PFA: "bg-amber-50 text-amber-700",
 };
 
@@ -125,7 +136,7 @@ export default function SpajPage() {
               recentSubmissions.map((item) => (
                 <article
                   key={item.submission_no}
-                  className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all duration-200 hover:border-blue-200 hover:shadow-md"
+                  className="relative rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all duration-200 hover:border-blue-200 hover:shadow-md"
                 >
                   {/* TANGGAL & STATUS */}
                   <div className="flex items-center justify-between gap-2">
@@ -196,12 +207,35 @@ export default function SpajPage() {
                     </div>
                   </div>
 
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span
+                      className={
+                        "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium " +
+                        (Number(item.has_proof)
+                          ? "bg-emerald-50 text-emerald-800"
+                          : "bg-slate-100 text-slate-600")
+                      }
+                    >
+                      <Paperclip size={14} />
+                      Bukti PB ·{" "}
+                      {Number(item.has_proof) ? "Tersedia" : "Belum tersedia"}
+                    </span>
+                    <Link
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-sky-800 after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2"
+                      aria-label={"Detail SPAJ " + item.no_spaj}
+                      href={"/spaj/" + encodeURIComponent(item.submission_no)}
+                    >
+                      Detail <ChevronRight size={16} />
+                    </Link>
+                  </div>
                   {/* NOMOR REFERENSI */}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-0.5 text-[10px] text-slate-400">
                     <span>SPAJ {item.no_spaj || "-"}</span>
                     <span>{item.submission_no}</span>
                   </div>
-                  {item.submission_status === "REJECTED_BY_PFA" && (
+                  {["REJECTED_BY_MS", "REJECTED_BY_PFA"].includes(
+                    item.submission_status,
+                  ) && (
                     <div className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-900">
                       <strong>
                         Alasan penolakan
@@ -218,7 +252,7 @@ export default function SpajPage() {
                             "/spaj/tambah?from=" +
                             encodeURIComponent(item.submission_no)
                           }
-                          className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#1D527D] px-3 py-2 text-sm font-semibold text-white"
+                          className="relative z-10 mt-3 inline-flex items-center gap-2 rounded-xl bg-[#1D527D] px-3 py-2 text-sm font-semibold text-white"
                         >
                           <FilePlus2 size={16} /> Buat pengajuan baru
                         </Link>

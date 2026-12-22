@@ -6,6 +6,11 @@ import { apiClient, ApiError } from "@/lib/apiClient";
 
 export type Submission = {
   pending: boolean;
+  return_source?: "MS" | "NBUW";
+  return_by?: string;
+  return_name?: string;
+  return_at?: string;
+  return_reason?: string;
   source_role: "PR" | "PFA";
   submission_no: string;
   no_spaj: string;
@@ -27,15 +32,27 @@ export const statuses: Record<string, string> = {
   SUBMITTED_BY_PR: "Baru",
   SUBMITTED_BY_PFA: "Sudah disubmit PFA",
   IN_REVIEW_BY_PFA: "Dalam review",
-  REJECTED_BY_PFA: "Ditolak",
+  REJECTED_BY_PFA: "Ditolak PFA",
+  REJECTED_BY_MS: "Ditolak MS",
+  RETURNED_BY_MS: "Retur MS",
+  RETURNED_BY_NBUW: "Retur NBUW",
+  APPROVED_BY_MS: "Disetujui MS",
   IN_PROSES_NB_CORE: "Proses Core",
   POLIS_ISSUED: "Polis terbit",
 };
-export function Status({ item }: { item: Submission }) {
+export function Status({
+  item,
+}: {
+  item: { submission_status: string; status_name?: string };
+}) {
   const color =
     (
       {
         SUBMITTED_BY_PR: "bg-amber-50 text-amber-800",
+        APPROVED_BY_MS: "bg-emerald-50 text-emerald-800",
+        RETURNED_BY_NBUW: "bg-rose-100 text-rose-900",
+        RETURNED_BY_MS: "bg-orange-100 text-orange-900",
+        REJECTED_BY_MS: "bg-rose-50 text-rose-700",
         REJECTED_BY_PFA: "bg-rose-50 text-rose-700",
         POLIS_ISSUED: "bg-emerald-50 text-emerald-800",
       } as Record<string, string>
@@ -61,7 +78,7 @@ export function dateText(value?: string | null) {
       })
     : "—";
 }
-export function money(item: Submission) {
+export function money(item: Pick<Submission, "premi" | "mata_uang">) {
   return item.mata_uang + " " + Number(item.premi).toLocaleString("id-ID");
 }
 export function Header({
@@ -111,7 +128,7 @@ export function Header({
     </header>
   );
 }
-export function usePfa<T>(path: string) {
+export function usePortalQuery<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -160,3 +177,5 @@ export function usePfa<T>(path: string) {
   );
   return { data, notice, retry };
 }
+
+export const usePfa = usePortalQuery;

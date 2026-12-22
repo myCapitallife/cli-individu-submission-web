@@ -47,6 +47,10 @@ export async function apiClient<T>(path: string, options: RequestInit = {}, form
       422: login ? "Periksa kembali username dan password." : "Periksa kembali data yang diisi.",
       429: "Terlalu banyak percobaan. Coba lagi dalam satu menit.",
     };
+    if (status === 409) {
+      const body = await response.json().catch(() => null);
+      if (body?.code === "PROOF_CHANGED") throw new ApiError(status, body.message);
+    }
     if (status === 422 && !login) {
       const body = await response.json().catch(() => null);
       const first = Object.values(body?.errors ?? {}).flat()[0];

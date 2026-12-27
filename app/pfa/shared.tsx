@@ -129,7 +129,8 @@ export function Header({
   );
 }
 export function usePortalQuery<T>(path: string) {
-  const [data, setData] = useState<T | null>(null);
+  const [response, setData] = useState<{path: string; result: T} | null>(null);
+  const data = response?.path === path ? response.result : null;
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -137,7 +138,7 @@ export function usePortalQuery<T>(path: string) {
     apiClient<T>(path, { signal: controller.signal })
       .then((result) => {
         if (!controller.signal.aborted) {
-          setData(result);
+          setData({path, result});
           setError("");
         }
       })

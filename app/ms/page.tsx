@@ -1,8 +1,10 @@
 "use client";
+import { HistoryHint, HistoryPages, useHistoryFilter, type HistoryPage } from "@/app/HistoryControls";
+import { LoadingFallback } from "@/components/GlobalLoading";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Inbox, History, RefreshCw, Search } from "lucide-react";
+import { Inbox, FileOutput, History, RefreshCw, Search } from "lucide-react";
 import UserProfileDropdown from "@/components/UserProfileDropdown";
 import { Status, dateText, money, usePortalQuery } from "../pfa/shared";
 import type { MsRow } from "./types";
@@ -20,7 +22,7 @@ function timestamp(value: string) {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Memuat Worklist...</p>}>
+    <Suspense fallback={<LoadingFallback />}>
       <Portal />
     </Suspense>
   );
@@ -30,8 +32,11 @@ function Portal() {
   const history = params.get("tab") === "riwayat";
   const [result, setResult] = useState("");
   const [filter, setFilter] = useState("Semua");
-  const { data, notice, retry } = usePortalQuery<{ data: MsRow[] }>("/api/ms");
-  const [query, setQuery] = useState("");
+  const {query, term: historyTerm, page, setPage, setQuery} = useHistoryFilter();
+  const filtersQuery = new URLSearchParams({tab: "history", page: String(page), q: historyTerm});
+  const { data, notice, retry } = usePortalQuery<HistoryPage<MsRow>>(
+    `/api/ms?${history ? filtersQuery : "tab=active"}`
+  );
   const [limit, setLimit] = useState(20);
   const pending =
     data?.data.filter((s) => s.submission_status === "SUBMITTED_BY_PFA") ?? [];
@@ -49,7 +54,7 @@ function Portal() {
     Resubmit: worklist.filter((s) => s.resubmitted),
   };
   const rows = history
-    ? (data?.data ?? []).filter((s) => s.decisions.length > 0 && matches(s))
+    ? (data?.data ?? [])
     : filters[filter as keyof typeof filters];
   return (
     <main className="mx-auto min-h-dvh max-w-5xl space-y-4 px-3 py-4 sm:p-6">
@@ -67,7 +72,7 @@ function Portal() {
       </header>
       <nav
         aria-label="Menu rekonsiliasi"
-        className="flex gap-2 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm"
+        className="flex flex-wrap gap-1 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm"
       >
         {[
           { title: "Worklist", icon: Inbox, href: "/ms", active: !history },
@@ -77,6 +82,8 @@ function Portal() {
             href: "/ms?tab=riwayat",
             active: history,
           },
+          { title: "Surrender", icon: FileOutput, href: "/ms/surrender", active: false },
+          { title: "Free Look", icon: FileOutput, href: "/ms/freelook", active: false },
         ].map(({ title, icon: Icon, href, active }) => (
           <Link
             key={title}
@@ -87,7 +94,7 @@ function Portal() {
               setLimit(20);
             }}
             className={
-              "flex flex-1 items-center justify-center gap-2 rounded-xl px-2 py-3 text-sm font-semibold " +
+              "flex flex-1 items-center justify-center gap-1 rounded-xl px-1 py-3 text-xs sm:text-sm font-semibold " +
               (active
                 ? "bg-[#1D527D] text-white"
                 : "text-slate-600 hover:bg-sky-50")
@@ -95,7 +102,7 @@ function Portal() {
           >
             <Icon size={18} />
             {title}
-            {title === "Worklist" && data && (
+            {title === "Worklist" && data && !history && (
               <span className="rounded-full bg-sky-100 px-2 text-xs text-sky-900">
                 {pending.length}
               </span>
@@ -103,6 +110,7 @@ function Portal() {
           </Link>
         ))}
       </nav>
+      {history && <HistoryHint />}
       {result && (
         <p
           role="status"
@@ -115,7 +123,7 @@ function Portal() {
         <Search size={18} />
         <input
           className="h-10 min-w-0 flex-1 outline-none"
-          type="search"
+          type="search" maxLength={100}
           aria-label="Cari pengajuan"
           placeholder="Cari SPAJ, nama, slip PB, atau premi"
           value={query}
@@ -157,7 +165,7 @@ function Portal() {
       ) : (
         <>
           <div className="flex justify-between px-1 text-xs text-slate-500">
-            <span>{rows.length} pengajuan</span>
+            <span>{history ? data.total : rows.length} pengajuan</span>
             <span>Seluruh PFA</span>
           </div>
           {rows.slice(0, limit).map((s) => (
@@ -219,6 +227,7 @@ function Portal() {
           )}
         </>
       )}
+      {history && data && <HistoryPages result={data} go={setPage} />}
     </main>
   );
 }

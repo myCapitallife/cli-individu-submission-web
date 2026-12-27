@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Suspense } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
+import GlobalLoading, { LoadingFallback, RouteCommit } from "@/components/GlobalLoading";
 
 export const metadata: Metadata = {
   title: "CLI Individual Submission",
@@ -17,7 +18,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <Suspense fallback={<p role="status">Memuat...</p>}>
+        <GlobalLoading />
+        <Suspense fallback={<LoadingFallback />}>
+          <RouteCommit />
           <AuthProvider>{children}</AuthProvider>
         </Suspense>
       </body>

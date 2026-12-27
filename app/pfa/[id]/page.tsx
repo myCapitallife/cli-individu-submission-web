@@ -1,3 +1,4 @@
+import { LoadingFallback } from "@/components/GlobalLoading";
 import { Suspense } from "react";
 import PfaDetailClient from "./PfaDetailClient";
 
@@ -9,7 +10,7 @@ export default function PfaDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<p role="status">Memuat pengajuan...</p>}>
+    <Suspense fallback={<LoadingFallback />}>
       <Detail params={params} />
     </Suspense>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { HistoryHint, HistoryPages, useHistoryFilter, type HistoryPage } from "@/app/HistoryControls";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -9,9 +10,7 @@ import {
   CalendarDays,
   UserRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-
-import { apiClient, ApiError } from "@/lib/apiClient";
+import { usePortalQuery } from "@/app/pfa/shared";
 
 type Submission = {
   submission_no: string;
@@ -46,29 +45,11 @@ function formatDate(date: string) {
 }
 
 export default function SpajPage() {
-  const [recentSubmissions, setRecentSubmissions] = useState<Submission[]>([]);
-  const [notice, setNotice] = useState("Memuat riwayat...");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    apiClient<{ data: Submission[] }>("/api/spaj", {
-      signal: controller.signal,
-    })
-      .then(({ data }) => {
-        if (controller.signal.aborted) return;
-        setRecentSubmissions(data);
-        setNotice("");
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted)
-          setNotice(
-            err instanceof ApiError
-              ? err.message
-              : "Riwayat tidak dapat dimuat.",
-          );
-      });
-    return () => controller.abort();
-  }, []);
+  const {query, term, setQuery, page, setPage} = useHistoryFilter();
+  const {data, notice} = usePortalQuery<HistoryPage<Submission>>(
+    `/api/spaj?page=${page}&q=${encodeURIComponent(term)}`
+  );
+  const recentSubmissions = data?.data ?? [];
 
   return (
     <main className="min-h-[100dvh] w-full bg-slate-100">
@@ -116,23 +97,17 @@ export default function SpajPage() {
               <h2 className="text-base font-bold text-slate-800">
                 Daftar Pengajuan
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Diajukan atau ditolak dalam 14 hari terakhir
-              </p>
+              <HistoryHint />
             </div>
 
             <span className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
-              {recentSubmissions.length} Pengajuan
+              {data?.total ?? "…"} Pengajuan
             </span>
           </div>
 
-          {/* LIST PENGAJUAN */}
+          <input className="mb-3 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm" type="search" aria-label="Cari nomor SPAJ atau polis" placeholder="Nomor SPAJ atau polis" maxLength={100} value={query} onChange={e => setQuery(e.target.value)} />
           <div className="space-y-2.5">
-            {notice ? (
-              <p role="status" className="p-4 text-sm text-slate-600">
-                {notice}
-              </p>
-            ) : recentSubmissions.length > 0 ? (
+            {!data ? notice : recentSubmissions.length > 0 ? (
               recentSubmissions.map((item) => (
                 <article
                   key={item.submission_no}
@@ -267,11 +242,12 @@ export default function SpajPage() {
                   Belum ada pengajuan
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
-                  Pengajuan dalam 14 hari terakhir akan muncul di sini.
+                  {term ? "Periksa kembali nomor SPAJ atau polis." : "Pengajuan dalam 14 hari terakhir akan muncul di sini."}
                 </p>
               </div>
             )}
           </div>
+          {data && <HistoryPages result={data} go={setPage} />}
         </section>
       </div>
     </main>

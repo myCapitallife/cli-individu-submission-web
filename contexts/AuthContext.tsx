@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 import { activeEvent, apiClient, expiredEvent } from "@/lib/apiClient";
 import { usePathname } from "next/navigation";
+import { replaceDocument } from "@/lib/loading";
+import { LoadingFallback } from "@/components/GlobalLoading";
 
 export type User = {
   user_id: number;
@@ -41,8 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (leaving || signal.aborted) return;
       leaving = true;
       document.cookie = "portal_signed_in=; Path=/; Max-Age=0; SameSite=Lax";
+      replaceDocument("/login?session=expired");
       setUser(null);
-      window.location.replace("/login?session=expired");
     }
 
     function checkDeadline() {
@@ -67,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!signal.aborted && !leaving) setUser(user);
       })
       .catch(() => {
-        if (!signal.aborted && !leaving) window.location.replace("/login?session=unavailable");
+        if (!signal.aborted && !leaving) replaceDocument("/login?session=unavailable");
       })
       .finally(() => {
         if (!signal.aborted) setLoading(false);
@@ -98,13 +100,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function logout() {
     await apiClient<void>("/api/logout", { method: "POST" });
     document.cookie = "portal_signed_in=; Path=/; Max-Age=0; SameSite=Lax";
+    replaceDocument("/login");
     setUser(null);
-    window.location.replace("/login");
   }
 
   return (
     <AuthContext.Provider value={{ user, loading: internal && loading, login, logout }}>
-      {internal && !user ? <p role="status">Memeriksa sesi...</p> : children}
+      {internal && !user ? <LoadingFallback /> : children}
     </AuthContext.Provider>
   );
 }

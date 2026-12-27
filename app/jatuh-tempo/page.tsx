@@ -1,5 +1,6 @@
 "use client";
 
+import { HistoryHint } from "@/app/HistoryControls";
 import { useState } from "react";
 import {
   CalendarCheck,
@@ -83,6 +84,7 @@ export default function Page() {
               </button>
             ))}
           </div>
+          {history && <HistoryHint />}
           <form
             className="flex gap-2"
             onSubmit={(e) => {

@@ -2,29 +2,61 @@
 
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, ArrowRight, Building2, FilePenLine } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  FilePenLine,
+  FileOutput,
+  FileX2,
+} from "lucide-react";
 
 const options = [
   {
-    title: "Special Rate",
-    description: "Tambahan cashback dari subsidi PR dan/atau CLI (obligor).",
-    detail: "Pengajuan khusus obligor",
+    title: "Obligor",
+    description:
+      "Pengajuan Obligor",
     icon: Building2,
     iconStyle: "bg-blue-50 text-[#286C91]",
     href: "/deviasi/deviasi-obligor",
   },
   {
     title: "Deviasi Lainnya",
-    description: "Pengajuan deviasi di luar kategori obligor.",
-    detail: "Pengajuan deviasi lainnya",
+    description:
+      "Pengajuan Deviasi Lainnya",
     icon: FilePenLine,
     iconStyle: "bg-violet-50 text-violet-600",
     href: "/deviasi/deviasi-lain",
   },
 ];
 
+const policyServices = [
+  {
+    title: "Surrender",
+    description: "Ajukan pencairan polis sebelum jatuh tempo.",
+    icon: FileOutput,
+    iconStyle: "bg-amber-50 text-amber-700",
+    href: "/surrender",
+  },
+  {
+    title: "Free Look",
+    description: "Ajukan pembatalan penempatan polis dalam masa Free Look.",
+    icon: FileX2,
+    iconStyle: "bg-rose-50 text-rose-700",
+    href: "/freelook",
+  },
+];
+
 export default function DeviasiPage() {
   const { user } = useAuth();
+  const isPr = user?.level_code === "RM";
+  const services = isPr
+    ? [...options, ...policyServices]
+    : ["BM", "BBC", "BBH", "DIRBCI", "DIRCLI1", "DIRCLI2"].includes(
+          user?.level_code ?? "",
+        )
+      ? options
+      : [];
   return (
     <main className="min-h-[100dvh] w-full bg-slate-100">
       <div className="mx-auto w-full max-w-5xl px-4 py-4 md:px-6">
@@ -41,10 +73,10 @@ export default function DeviasiPage() {
 
             <div className="min-w-0">
               <h1 className="truncate text-base font-bold tracking-wide">
-                Helpdesk
+                {isPr ? "Pengajuan Layanan" : "Helpdesk"}
               </h1>
               <p className="mt-1 truncate text-xs text-blue-100">
-                Pengajuan Deviasi
+                {isPr ? "Deviasi dan layanan polis" : "Pengajuan Deviasi"}
               </p>
             </div>
           </div>
@@ -57,56 +89,52 @@ export default function DeviasiPage() {
               Pilih Jenis Pengajuan
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Silakan pilih kategori deviasi yang ingin diajukan.
+              {isPr
+                ? "Pilih layanan untuk membuat atau memantau pengajuan."
+                : "Silakan pilih kategori deviasi yang ingin diajukan."}
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {options
-              .filter(
-                (item) =>
-                  item.href !== "/deviasi/deviasi-obligor" ||
-                  user?.level_code === "RM",
-              )
-              .map((item) => {
-                const Icon = item.icon;
+            {services.map((item) => {
+              const Icon = item.icon;
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="group flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md active:scale-[0.99]"
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md active:scale-[0.99]"
+                >
+                  {/* ICON */}
+                  <div
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${item.iconStyle}`}
                   >
-                    {/* ICON */}
-                    <div
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${item.iconStyle}`}
-                    >
-                      <Icon size={23} strokeWidth={1.8} />
-                    </div>
+                    <Icon size={23} strokeWidth={1.8} />
+                  </div>
 
-                    {/* TEXT */}
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-bold text-slate-800">
-                        {item.title}
-                      </h3>
+                  {/* TEXT */}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-bold text-slate-800">
+                      {item.title}
+                    </h3>
 
-                      <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                        {item.description}
-                      </p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                      {item.description}
+                    </p>
 
-                      <p className="mt-3 text-xs font-semibold text-[#286C91]">
-                        Buat Pengajuan
-                      </p>
-                    </div>
+                    <p className="mt-3 text-xs font-semibold text-[#286C91]">
+                      {isPr ? "Buka layanan" : "Buat Pengajuan"}
+                    </p>
+                  </div>
 
-                    {/* ARROW */}
-                    <ArrowRight
-                      size={19}
-                      className="shrink-0 text-slate-300 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#286C91]"
-                    />
-                  </Link>
-                );
-              })}
+                  {/* ARROW */}
+                  <ArrowRight
+                    size={19}
+                    className="shrink-0 text-slate-300 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#286C91]"
+                  />
+                </Link>
+              );
+            })}
           </div>
         </section>
       </div>

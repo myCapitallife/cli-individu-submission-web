@@ -1,3 +1,5 @@
+import { isApprover, portalHome } from "@/lib/approval";
+import { readSession } from "@/lib/sessionRead";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
@@ -13,7 +15,7 @@ export async function proxy(request: NextRequest) {
 
   const api = process.env.LARAVEL_URL ?? "http://localhost:8000";
   try {
-    const response = await fetch(`${api}/api/me`, {
+    const response = await readSession(`${api}/api/me`, {
       headers: {
         Accept: "application/json",
         Cookie: `${cookie.name}=${encodeURIComponent(cookie.value)}`,
@@ -29,6 +31,13 @@ export async function proxy(request: NextRequest) {
     const user = response.ok ? (await response.json()).user : null;
     if (user?.user_code) {
       const path = request.nextUrl.pathname;
+      const approver = isApprover(user.level_code);
+      if (path === "/approval" && !approver) {
+        return NextResponse.redirect(new URL(portalHome(user.level_code), request.url));
+      }
+      if (approver && (path === "/dashboard" || path === "/deviasi" || path.startsWith("/deviasi/"))) {
+        return NextResponse.redirect(new URL("/approval", request.url));
+      }
       const msPortal = path === "/ms" || path.startsWith("/ms/");
       if (msPortal && user.level_code !== "MS") {
         return NextResponse.redirect(
@@ -46,8 +55,12 @@ export async function proxy(request: NextRequest) {
         return NextResponse.redirect(new URL("/ms", request.url));
       }
       if (
-        ["/jatuh-tempo", "/deviasi/deviasi-obligor"].includes(path) &&
-        user.level_code !== "RM"
+        (["/jatuh-tempo", "/surrender","/freelook"].includes(path) &&
+          user.level_code !== "RM") ||
+        (["/deviasi/deviasi-obligor", "/deviasi/deviasi-lain"].includes(path) &&
+          !["RM", "BM", "BBC", "BBH", "DIRBCI", "DIRCLI1", "DIRCLI2"].includes(
+            user.level_code,
+          ))
       ) {
         return NextResponse.redirect(new URL("/dashboard", request.url));
       }

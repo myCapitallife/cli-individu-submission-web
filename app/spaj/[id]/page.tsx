@@ -1,4 +1,5 @@
 "use client";
+import { LoadingFallback } from "@/components/GlobalLoading";
 import { Suspense, useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import {
@@ -34,7 +35,7 @@ const card =
   "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6";
 export default function Page() {
   return (
-    <Suspense fallback={<p>Memuat pengajuan...</p>}>
+    <Suspense fallback={<LoadingFallback />}>
       <Submission />
     </Suspense>
   );

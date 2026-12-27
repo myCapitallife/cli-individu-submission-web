@@ -1,6 +1,8 @@
 "use client";
+import { HistoryHint, HistoryPages, useHistoryFilter, type HistoryPage } from "@/app/HistoryControls";
 import { useSearchParams } from "next/navigation";
 import SpajForm from "@/components/SpajForm";
+import { LoadingFallback } from "@/components/GlobalLoading";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import {
@@ -27,7 +29,7 @@ import UserProfileDropdown from "@/components/UserProfileDropdown";
 
 export default function PfaPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<LoadingFallback />}>
       <Portal />
     </Suspense>
   );
@@ -49,15 +51,18 @@ function Portal() {
   function reset() {
     setQuery("");
     setSource("");
-    setLimit(15);
+    setLimit(15); setPage(1);
     setStatus("");
     setStart("");
     setEnd("");
   }
 
-  const { data, notice, retry } = usePfa<{ data: Submission[] }>("/api/pfa");
-  const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
+  const {query, term: historyTerm, page, setPage, setQuery} = useHistoryFilter();
+  const filtersQuery = new URLSearchParams({tab: "history", page: String(page), q: historyTerm, start, end, status});
+  const { data, notice, retry } = usePfa<HistoryPage<Submission>>(
+    `/api/pfa?${history ? filtersQuery : "tab=active"}`
+  );
   const [limit, setLimit] = useState(15);
   const all = data?.data ?? [];
   const pending = all.filter((s) =>
@@ -67,7 +72,7 @@ function Portal() {
     .sort((a, b) => (a.return_at || "9999").localeCompare(b.return_at || "9999"));
   const rows = history ? all : returns ? returned : pending;
   const search = query.trim().toLowerCase();
-  const matches = rows.filter((s) =>
+  const matches = history ? rows : rows.filter((s) =>
     [
       s.no_spaj,
       s.submission_no,
@@ -81,13 +86,7 @@ function Portal() {
       .toLowerCase()
       .includes(search),
   );
-  const filtered = matches.filter(
-    (s) =>
-      returns ? !source || s.return_source === source : !history ||
-      ((!status || s.submission_status === status) &&
-        (!start || s.submission_date?.slice(0, 10) >= start) &&
-        (!end || s.submission_date?.slice(0, 10) <= end)),
-  );
+  const filtered = returns && source ? matches.filter(s => s.return_source === source) : matches;
   return (
     <main className="mx-auto min-h-dvh max-w-5xl space-y-4 px-3 py-4 sm:p-6">
       <header className="portal-header gap-3 rounded-2xl bg-gradient-to-r from-[#142F4D] via-[#1D527D] to-[#286C91] px-5 text-white shadow-md">
@@ -173,12 +172,12 @@ function Portal() {
                 <span className="inline-flex flex-wrap items-center justify-center gap-1">
                   {label}
 
-                  {key === "retur" && data && (
+                  {key === "retur" && data && !history && (
                     <span className="absolute right-0.5 top-0.5 min-w-5 rounded-full sm:static bg-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
                       {returned.length}
                     </span>
                   )}
-                  {!key && data && (
+                  {!key && data && !history && (
                     <span className="absolute right-0.5 top-0.5 min-w-5 rounded-full sm:static bg-violet-200/80 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
                       {pending.length}
                     </span>
@@ -210,22 +209,21 @@ function Portal() {
             retry();
           }}
         />
-      ) : !data ? (
-        notice
       ) : (
         <>
+          {history && <HistoryHint />}
           <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center gap-2 p-3 sm:p-4">
               <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 px-3 focus-within:ring-2 focus-within:ring-sky-200">
                 <Search size={18} className="shrink-0 text-slate-500" />
                 <input
-                  type="search"
+                  type="search" maxLength={100}
                   aria-label="Cari pengajuan"
-                  placeholder="Cari SPAJ, nama, PR, cabang"
+                  placeholder={history ? "Cari SPAJ, polis, nama, PR, cabang" : "Cari SPAJ, nama, PR, cabang"}
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
-                    setLimit(15);
+                    setLimit(15); setPage(1);
                   }}
                   className="h-11 min-w-0 flex-1 text-sm outline-none"
                 />
@@ -251,7 +249,7 @@ function Portal() {
               <div className="flex flex-wrap gap-2 px-4 pb-4" aria-label="Sumber retur">
                 {["", "MS", "NBUW"].map((key) => (
                   <button key={key} type="button" aria-pressed={source === key}
-                    onClick={() => { setSource(key); setLimit(15); }}
+                    onClick={() => { setSource(key); setLimit(15); setPage(1); }}
                     className={"rounded-full px-3 py-2 text-xs font-semibold " +
                       (source === key ? "bg-rose-700 text-white" : "bg-slate-100 text-slate-700")}>
                     {key || "Semua"} ({matches.filter((s) => !key || s.return_source === key).length})
@@ -268,13 +266,11 @@ function Portal() {
                     value={status}
                     onChange={(e) => {
                       setStatus(e.target.value);
-                      setLimit(15);
+                      setLimit(15); setPage(1);
                     }}
                   >
                     <option value="">Semua status</option>
-                    {Array.from(
-                      new Set(all.map((s) => s.submission_status)),
-                    ).map((code) => (
+                    {Object.keys(statuses).map((code) => (
                       <option key={code} value={code}>
                         {statuses[code] ||
                           all.find((s) => s.submission_status === code)
@@ -293,7 +289,7 @@ function Portal() {
                     value={start}
                     onChange={(e) => {
                       setStart(e.target.value);
-                      setLimit(15);
+                      setLimit(15); setPage(1);
                     }}
                   />
                 </label>
@@ -306,7 +302,7 @@ function Portal() {
                     value={end}
                     onChange={(e) => {
                       setEnd(e.target.value);
-                      setLimit(15);
+                      setLimit(15); setPage(1);
                     }}
                   />
                 </label>
@@ -324,8 +320,9 @@ function Portal() {
               </div>
             )}
           </section>
+          {!data ? notice : <>
           <div className="flex items-center justify-between px-1 text-xs text-slate-500">
-            <span aria-live="polite">{filtered.length} pengajuan</span>
+            <span aria-live="polite">{history ? data.total : filtered.length} pengajuan</span>
             {returns && <span>Retur terlama dahulu</span>}
           </div>
           <div className="space-y-3">
@@ -414,6 +411,8 @@ function Portal() {
               </button>
             )}
           </div>
+          {history && <HistoryPages result={data} go={setPage} />}
+          </>}
         </>
       )}
     </main>
